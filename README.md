@@ -1,0 +1,260 @@
+# FBCE_FlowViz
+
+Measurement tools for **flow boiling images near critical heat flux (CHF)** from the NASA Flow
+Boiling and Condensation Experiment (FBCE) onboard the International Space Station. The fluid is
+nPFH (n-perfluorohexane) in a rectangular channel 5.0 mm high, heated on one or two walls,
+in microgravity.
+
+| Tool | Input | Output | Applies to |
+|---|---|---|---|
+| Vapor layer thickness | one side-view frame and the reference frame of the run | thickness along each heated wall, mm | subcooled inlet |
+| Interfacial wave speed | a high-speed sequence | speed in m/s, or a rejection | subcooled and saturated inlet |
+| Closeness to CHF | a frame of a steady step and the reference frame of the run | q″/q″<sub>last</sub> | subcooled and saturated inlet, fitted separately |
+| Wave speed power law | mass velocity, Jakob number, heating configuration | speed in m/s | subcooled inlet |
+
+The *reference frame* is the frame of the lowest heat flux step of the same run, with little or
+no vapor. q″<sub>last</sub> is the heat flux of the last steady step before CHF.
+
+This repository ships the code, one trained network and the fitted coefficients. **It does not
+contain experimental images or data.** A generator of synthetic sequences is included, so the
+wave speed tool can be tried without them.
+
+---
+
+## Install and try
+
+```bash
+pip install -r requirements.txt
+python examples/run_synthetic.py        # synthetic input, no images needed, about a minute on a CPU
+python -m unittest                      # tests, also on synthetic input
+```
+
+PyTorch and segmentation-models-pytorch are needed for the thickness only.
+
+Frames must be in the stored format of the FBCE camera: 8-bit grayscale, 2040 by 164 pixels, flow
+from left to right, heated walls along the upper and lower edge of the bright band. The first
+1950 columns are analyzed. `upper` and `lower` are positions in the image and have no meaning with
+respect to gravity.
+
+---
+
+## The tools
+
+### Vapor layer thickness
+
+```bash
+python measure.py thickness step.tiff --reference reference.tiff --heated both --columns out.csv
+```
+
+```python
+from fbce_flowviz import ThicknessModel, load_frame
+
+model = ThicknessModel()
+r = model.measure(load_frame("step.tiff"), load_frame("reference.tiff"), heated="both")
+r.mean_mm["upper"]        # mean thickness on the upper wall, mm
+r.thickness_mm["upper"]   # thickness in each column, NaN where the two layers are joined
+r.joined_share            # share of the columns in which the two layers are joined
+```
+
+A segmentation network (U-Net with a 34-layer residual encoder) assigns each pixel between the walls
+to liquid, vapor layer or joined region. The edge is the far side of the vapor attached to the wall.
+No thickness is defined where the layers of the two walls are joined, so the mean describes only the
+columns in which they are apart. The joined columns change from step to step. To compare steps of a
+run, use `mean_on_common_columns`, which averages over the columns that have a thickness in all of them.
+
+### Interfacial wave speed
+
+```bash
+python measure.py wave-speed folder_with_frames --heated upper --reference ref1.tiff ref2.tiff --fps 2000
+```
+
+```python
+from fbce_flowviz import measure_wave_speed, synthetic_sequence
+
+s = synthetic_sequence("patches", speed=1.5, spacing=8.0, frames=200, seed=2)
+r = measure_wave_speed(s.frames, s.heated, s.reference, frame_rate=2000)
+r.accepted, r.speed, s.true_speed
+```
+
+File names must end in the frame number. The grey level along four lines near each heated wall is
+followed in time by cross-correlation in 14 windows, and the speed is the median. The sequence is
+accepted only if its traveling pattern can be told from randomized versions of the same record, the
+displacement per frame is less than half the spacing of the features, and the speed agrees within
+20% with a second estimate from the two-dimensional Fourier transform. The speed must also point along
+the flow, and successive frames must be more alike than frames in random order. `r.tests` shows which
+test failed. **A rejected sequence has no measured speed.** At least 30 successive frames are needed,
+and 200 or more are better. The reference may be up to four frames of the lowest heat flux steps.
+Without it the temporal median of the sequence is used.
+
+`fbce_flowviz/synthetic.py` draws sequences of known speed: chains of wetting fronts, vapor patches
+that grow and merge, wave packets that change shape, and four patterns that do not travel. These
+frames were made to test the wave speed only. They do not look enough like real frames for the
+segmentation network or the closeness estimate to give a meaningful result on them.
+
+### Closeness to CHF
+
+```bash
+python measure.py closeness step.tiff --reference reference.tiff --inlet subcooled
+```
+
+```python
+from fbce_flowviz import closeness_from_conditions, closeness_from_frame, load_frame
+
+closeness_from_frame(load_frame("step.tiff"), load_frame("reference.tiff"), inlet="subcooled")
+closeness_from_conditions(q=15.0, G=800.0, P_in=130.0, double_sided=True, subcooling=10.0)
+```
+
+The first function takes nineteen statistics of the intensity, its gradient and its texture, refers
+each to the reference frame of the same run, and applies a linear regression with a ridge penalty.
+The second uses no image. It divides the measured wall heat flux (W/cm², mean of the heated walls)
+by a q″<sub>last</sub> fitted to the mass velocity (kg/m²s), the inlet pressure (kPa), the inlet
+subcooling (K) or inlet quality, and the heating configuration.
+
+### Wave speed power law
+
+```bash
+python measure.py power-law --G 800 --Ja 0.13 --heating double
+```
+
+c = 0.00977 G<sup>0.750</sup> (1 + Ja)<sup>-1.739</sup>, multiplied by 1.353 for double-sided heating
+
+c is in m/s and G in kg/m²s. Ja = c<sub>p,f</sub> (T<sub>sat</sub> - T<sub>in</sub>) / h<sub>fg</sub>,
+with T<sub>sat</sub>, the specific heat of saturated liquid and the latent heat at the inlet pressure.
+The fit used REFPROP 10.0. Range of the fit: G from 200 to 3200 kg/m²s and Ja from 0.04 to 0.55.
+
+---
+
+## Accuracy
+
+**Thickness**, against edges traced by hand in 44 frames, each read by networks that had not seen its run:
+
+| | |
+|---|---|
+| Median edge error, every frame | 0.6 to 1.5 px (0.03 to 0.08 mm) |
+| 90th percentile of the edge error | below 10 px in all frames but one (14.5 px) |
+| Double-sided frames with both edge errors within 2 and 10 px and at most 10% of the traced columns joined | 20 of 26 |
+| Difference in mean thickness, each over its own columns | median 0.02 to 0.17 mm, depending on the set of frames |
+| Difference in mean thickness, common columns | 0.01 to 0.08 mm |
+| Second trace of the same frame against the first | median 0.8 to 1.6 px |
+
+The network edge is therefore as close to a trace as a second trace is. The extent of a joined
+stretch is the least certain part of the reading: its start was within 1 mm of the trace in five of
+nine cases and 1.6 to 16.5 mm away in the other four.
+
+**Wave speed**, on synthetic sequences of known speed from 0.1 to 6.5 m/s:
+
+| | |
+|---|---|
+| Accepted, with traveling features | 1137 of 1280 |
+| Accepted, without traveling features | 1 of 240 |
+| Median signed error, by kind of sequence | -0.3% to +0.7% |
+| 90% of the errors, by kind of sequence | within 0.1% to 4.3% |
+
+These numbers include sequences made from measured frames displaced at a known speed, which are not
+part of this repository. The check does not show that the features followed in real sequences are
+interfacial waves.
+
+**Closeness to CHF**, with each run left out of the fit in turn. The typical error is the median
+over the runs of the median error of a run, in percent of q″<sub>last</sub>:
+
+| Inlet | Estimate | Typical error | Runs within 10% |
+|---|---|---|---|
+| Subcooled | from the image | 8.4% | 17 of 32 |
+| Subcooled | from heat flux and operating conditions | 7.6% | 22 of 32 |
+| Subcooled | a constant | 23.3% | 0 of 32 |
+| Saturated | from the image | 18.0% | 1 of 30 |
+| Saturated | from heat flux and operating conditions | 4.7% | 26 of 30 |
+| Saturated | a constant | 23.2% | 0 of 30 |
+
+For steps at or above 0.8 q″<sub>last</sub> the typical error of the image estimate rises to 12.1%
+with subcooled inlet and 32.6% with saturated inlet.
+
+**Power law**, with each of the 31 runs left out in turn: median error 11.5%, and 24 of the 31 runs
+within a factor of 1.28.
+
+The shipped coefficients were fitted to all runs. Their error on those runs is not an estimate of
+their error on new ones; the figures above are the ones to quote. More detail is in
+`model/model_card.json`.
+
+---
+
+## Limits
+
+- **One facility, one fluid, one camera setup.** Do not expect the tools to work on other images
+  without retraining and new checks.
+- **The image scale rests on an assumption.** 0.052155 mm per pixel follows from taking the bright
+  band between the walls as the full 5.0 mm channel height. No calibration image was available to
+  confirm it. Thicknesses and speeds are proportional to this scale. In frames where the upper wall
+  edge is not clear, the upper wall line also comes from the channel height.
+- **Thickness is for subcooled inlet only.** The network was not trained or checked on saturated inlet.
+- **One person traced all frames** used for training and checking, and part of the frames had also
+  been used while the method was developed, so not every score is that of a blind test.
+- **The closeness estimate needs the reference frame of the same run.** It is no better than dividing
+  the measured heat flux by a q″<sub>last</sub> predicted from the operating conditions, and for
+  saturated inlet it is much worse. Do not use it as a safety margin.
+- **The power law describes 31 runs** and has no physical basis beyond them. `correlation.in_range`
+  tells whether a point lies in the range of the fit.
+
+---
+
+## Network weights
+
+`model/vapor_layer_unet_01.pt` (49 MB) is one of 13 networks trained in the same way, each with a
+different run left out, stored in 16-bit floating point. In the paper, a frame of a run without a
+trace is read by the average of the 13. The other 12 files (49 MB each) are not in this repository
+and will be attached to a release. To use them, put all 13 in one folder:
+
+```python
+model = ThicknessModel("folder_with_13_files")
+```
+
+or `--weights folder_with_13_files` on the command line. File names and checksums are in
+`model/weights_manifest.json`.
+
+The 13 files do not repeat every score in the accuracy table: 13 of the 44 traced frames were read by
+further networks, which leave out other runs and are not released.
+
+What the single file changes, checked for this release and not part of the paper:
+
+- On the 15 traced frames of runs that none of the 13 networks was trained on, the median edge error
+  is 0.6 to 1.2 px for the single file and for the average, and 14 of the 15 frames meet both limits
+  on the edge error (median 2 px, 90th percentile 10 px) with either. Of the three double-sided
+  frames among them, all three also stay below 10% joined columns with the average, and two with the
+  single file.
+- On 428 frames without a trace, the mean thickness from the single file differs from that of the
+  average by a median of 0.02 mm. The difference is below 0.09 mm in 90% of the readings and 0.41 mm
+  at most.
+- 16-bit storage changes the edge in 0.1% of the columns, in a few of them by tens of pixels, and the
+  mean thickness of a frame by less than 0.01 mm.
+
+---
+
+## What is here, and what is not
+
+**Here:** the measurement code (`fbce_flowviz/`), one network, the fitted coefficients, the model card
+(`model/`), a command line (`measure.py`), an example (`examples/`) and tests (`tests/`).
+
+**Not here:** the experimental images, the hand-traced edges, the sensor records, the results of
+individual runs and the training code. The FBCE database is experimental data of NASA and the Purdue
+University Boiling and Two-Phase Flow Laboratory, published through the facility papers.
+
+---
+
+## Citing
+
+If you use these tools, please cite the paper and the FBCE facility paper:
+
+- Manuscript in preparation; this line will be updated.
+- I. Mudawar, V.S. Devahdhanush, S.J. Darges, M.M. Hasan, H.K. Nahra, R. Balasubramaniam,
+  J.R. Mackey, *Heat transfer and interfacial flow physics of microgravity flow boiling in
+  single-side-heated rectangular channel with subcooled inlet conditions - Experiments onboard the
+  International Space Station*, Int. J. Heat Mass Transf. 207 (2023) 123998.
+
+Thermophysical properties: E.W. Lemmon, I.H. Bell, M.L. Huber, M.O. McLinden, NIST REFPROP 10.0.
+
+---
+
+## License
+
+MIT, see `LICENSE`. The license covers the code, the trained network and the coefficients in this
+repository. It does not cover the experimental data, which is not distributed here.

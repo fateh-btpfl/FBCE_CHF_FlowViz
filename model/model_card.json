@@ -1,0 +1,199 @@
+{
+ "name": "FBCE_FlowViz",
+ "version": "1.0.0",
+ "scope": "Side-view images of nPFH flow boiling in the FBCE Flow Boiling Module, microgravity, channel 5.0 mm high, single-sided and double-sided heating. One facility, one fluid, one camera setup.",
+ "image_scale": {
+  "mm_per_px": 0.052155,
+  "basis": "channel height of 5.0 mm over 95.868 px, the median distance between the wall lines in eight runs with a clear upper wall",
+  "assumption": "the bright band between the walls is the full channel height; no calibration image was available"
+ },
+ "vapor_layer_thickness": {
+  "applies_to": "subcooled inlet",
+  "network": {
+   "architecture": "U-Net with a 34-layer residual encoder (encoder pretrained on ImageNet)",
+   "input": [
+    "frame",
+    "ratio of the frame to the reference frame of the run"
+   ],
+   "classes": [
+    "liquid",
+    "vapor layer",
+    "joined region"
+   ],
+   "tile_px": [
+    160,
+    320
+   ],
+   "training": "1000 iterations on random crops of 160 x 320 px, AdamW, cross-entropy plus Dice loss",
+   "training_frames": "23 hand-traced frames from 23 different runs; each network leaves one run out",
+   "storage": "16-bit floating point"
+  },
+  "conversion": {
+   "gap_bridged_px": 3,
+   "vapor_must_start_within_px_of_wall": 8,
+   "analyzed_columns": 1950,
+   "columns_needed_to_compare_steps": 200
+  },
+  "accuracy_held_out": {
+   "frames": "40 frames of the main series and 4 of a later series, read by networks trained without their run: 29 frames by one network, 15 by the average of 13",
+   "median_edge_error_px": "0.6 to 1.5 in every frame",
+   "p90_edge_error_px": "below 10 in every frame but one, 14.5",
+   "both_edge_limits_met": "39 of 40 main series, 4 of 4 later series (limits: median 2 px, 90th percentile 10 px)",
+   "all_three_limits_met_double_sided": "20 of 26 (third limit: at most 10% of the traced columns joined)",
+   "mean_thickness_difference_mm": "median 0.02 to 0.17 across the traced sets, each over its own columns; 0.01 to 0.08 on common columns",
+   "start_of_joined_stretch": "within 1 mm of the trace in 5 of 9 frames, 1.6 to 16.5 mm in the other 4",
+   "second_trace_against_first_px": "median 0.8 to 1.6",
+   "caution": "all frames traced by one person; 13 of the 17 evenly spaced double-sided frames had been used while the method was developed"
+  },
+  "check_of_the_shipped_file": {
+   "note": "made for this release, not part of the paper",
+   "15_traced_frames_of_runs_unseen_by_all_13_networks": {
+    "one_network": {
+     "median_edge_error_px": "0.6 to 1.2",
+     "largest_p90_px": 10.02,
+     "both_edge_limits_met": "14 of 15",
+     "all_three_limits_met_double_sided": "2 of 3",
+     "median_difference_in_mean_thickness_mm": 0.11,
+     "largest_mm": 0.4
+    },
+    "average_of_13": {
+     "median_edge_error_px": "0.6 to 1.2",
+     "largest_p90_px": 14.46,
+     "both_edge_limits_met": "14 of 15",
+     "all_three_limits_met_double_sided": "3 of 3",
+     "median_difference_in_mean_thickness_mm": 0.14,
+     "largest_mm": 0.39
+    }
+   },
+   "one_network_against_average_on_428_frames_without_trace": {
+    "median_difference_in_mean_thickness_mm": 0.02,
+    "p90_mm": 0.09,
+    "largest_mm": 0.41
+   },
+   "16_bit_against_32_bit_storage": {
+    "columns_changed_percent": 0.1,
+    "largest_change_in_one_column_px": 77,
+    "largest_difference_in_mean_thickness_mm": 0.006
+   }
+  }
+ },
+ "wave_speed": {
+  "applies_to": "sequences of at least 30 successive frames; checked at 2000 frames per second",
+  "settings": {
+   "distance_of_lines_from_wall_px": [
+    6,
+    11,
+    19,
+    28
+   ],
+   "window_px": 256,
+   "windows": 14,
+   "frame_separations": [
+    1,
+    2,
+    4,
+    8
+   ],
+   "block_frames": 200
+  },
+  "acceptance": {
+   "travel_score_at_least": 54,
+   "displacement_per_frame": "less than half of the feature spacing",
+   "difference_between_two_estimates_at_most_percent": 20,
+   "direction": "along the flow",
+   "frame_order": "above the 99th percentile of 100 random orders"
+  },
+  "accuracy_on_synthetic_sequences": {
+   "accepted_with_traveling_features": "1137 of 1280",
+   "accepted_without_traveling_features": "1 of 240",
+   "speed_range_m_per_s": [
+    0.1,
+    6.5
+   ],
+   "by_kind": {
+    "fronts": {
+     "accepted": "295 of 320",
+     "median_signed_error_percent": -0.32,
+     "p90_absolute_error_percent": 4.3
+    },
+    "patches": {
+     "accepted": "284 of 320",
+     "median_signed_error_percent": -0.04,
+     "p90_absolute_error_percent": 2.2
+    },
+    "packets": {
+     "accepted": "248 of 320",
+     "median_signed_error_percent": 0.73,
+     "p90_absolute_error_percent": 4.1
+    },
+    "measured frames displaced (not in this repository)": {
+     "accepted": "310 of 320",
+     "median_signed_error_percent": -0.01,
+     "p90_absolute_error_percent": 0.1
+    }
+   },
+   "caution": "the synthetic sequences were accepted without the test of the frame order; it rejected none of the measured sequences. The check does not show that the features followed in real sequences are interfacial waves"
+  }
+ },
+ "closeness_to_chf": {
+  "target": "m = q''/q''_last, q''_last the heat flux of the last steady step before CHF",
+  "file": "closeness_coefficients.json",
+  "model": "ridge regression of ln m on 19 image statistics referred to the lowest heat flux step of the same run",
+  "fitted_on": {
+   "subcooled": "302 steps of 32 runs",
+   "saturated": "255 steps of 30 runs"
+  },
+  "accuracy_one_run_left_out": {
+   "subcooled": {
+    "image": {
+     "typical_error_percent_of_q_last": 8.4,
+     "runs_within_10_percent": "17 of 32",
+     "mean_absolute_error_percent": 11.5,
+     "typical_error_at_m_0_8_and_above_percent": 12.1
+    },
+    "heat_flux_and_conditions": {
+     "typical_error_percent_of_q_last": 7.6,
+     "runs_within_10_percent": "22 of 32",
+     "mean_absolute_error_percent": 8.3,
+     "typical_error_at_m_0_8_and_above_percent": 10.0
+    },
+    "constant": {
+     "typical_error_percent_of_q_last": 23.3,
+     "runs_within_10_percent": "0 of 32",
+     "mean_absolute_error_percent": 22.6,
+     "typical_error_at_m_0_8_and_above_percent": 27.0
+    }
+   },
+   "saturated": {
+    "image": {
+     "typical_error_percent_of_q_last": 18.0,
+     "runs_within_10_percent": "1 of 30",
+     "mean_absolute_error_percent": 20.2,
+     "typical_error_at_m_0_8_and_above_percent": 32.6
+    },
+    "heat_flux_and_conditions": {
+     "typical_error_percent_of_q_last": 4.7,
+     "runs_within_10_percent": "26 of 30",
+     "mean_absolute_error_percent": 5.3,
+     "typical_error_at_m_0_8_and_above_percent": 7.1
+    },
+    "constant": {
+     "typical_error_percent_of_q_last": 23.2,
+     "runs_within_10_percent": "0 of 30",
+     "mean_absolute_error_percent": 22.5,
+     "typical_error_at_m_0_8_and_above_percent": 30.4
+    }
+   }
+  }
+ },
+ "wave_speed_power_law": {
+  "form": "c = 0.00977 G^0.750 (1 + Ja)^-1.739, times 1.353 for double-sided heating; c in m/s, G in kg/m2s",
+  "Ja": "cp_f (T_sat - T_in) / h_fg, saturated liquid at the inlet pressure, REFPROP 10.0",
+  "fitted_on": "31 runs with subcooled inlet, G 200 to 3200 kg/m2s, Ja 0.04 to 0.55",
+  "accuracy_one_run_left_out": {
+   "median_error_percent": 11.5,
+   "runs_within_factor_1_28": "24 of 31"
+  },
+  "caution": "no physical basis beyond the fitted runs"
+ }
+}

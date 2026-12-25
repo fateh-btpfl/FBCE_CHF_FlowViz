@@ -1,0 +1,74 @@
+{
+ "description": "Weights of the segmentation network, one file per network, stored in 16-bit floating point.",
+ "in_this_repository": [
+  "vapor_layer_unet_01.pt"
+ ],
+ "not_in_this_repository": "Files 02 to 13. They will be attached to a release of this repository as separate downloads. Put them in one folder together with file 01 and pass that folder as `weights` to average the 13 networks.",
+ "files": [
+  {
+   "file": "vapor_layer_unet_01.pt",
+   "bytes": 48993507,
+   "sha256": "ccaba7526af5ee71dfcdd90e395481d6655ee984624b252596868f99c76abb2c"
+  },
+  {
+   "file": "vapor_layer_unet_02.pt",
+   "bytes": 48993507,
+   "sha256": "d89acfceb0045dc2e995e2f6761349b3c605b7d23198f4d59eba9986d6fc3109"
+  },
+  {
+   "file": "vapor_layer_unet_03.pt",
+   "bytes": 48993507,
+   "sha256": "a65f870ed5022a4b053a80e53a1e5b2bffd96d8dea8ff257541fb0fd04bcbef1"
+  },
+  {
+   "file": "vapor_layer_unet_04.pt",
+   "bytes": 48993507,
+   "sha256": "489cbda7f0dc80ddaa5f12edf5382fa61f48a1142ad847ad248884cfa4381277"
+  },
+  {
+   "file": "vapor_layer_unet_05.pt",
+   "bytes": 48993507,
+   "sha256": "9f68a53cf6ea5dc03eb8c48dbd076a4dc19279c804f947021e7ed7e406261610"
+  },
+  {
+   "file": "vapor_layer_unet_06.pt",
+   "bytes": 48993507,
+   "sha256": "e2c4c3dfe65f6cfd21e933c317f973c2aa0c543bdd477d692d0e17e7aeed83b8"
+  },
+  {
+   "file": "vapor_layer_unet_07.pt",
+   "bytes": 48993507,
+   "sha256": "a0fe08c7395562f56a1a69dd218eef68a9f0da7673bef1f91202da0744384f43"
+  },
+  {
+   "file": "vapor_layer_unet_08.pt",
+   "bytes": 48993507,
+   "sha256": "14b7808110dbbf133bdd60033017fad6d28ce3141ffa32f57354ff4daa156dba"
+  },
+  {
+   "file": "vapor_layer_unet_09.pt",
+   "bytes": 48993507,
+   "sha256": "b20a6e2b9556ec4dd25f7b81a066a29929219fbe60ec00eceaac546581ed6ac1"
+  },
+  {
+   "file": "vapor_layer_unet_10.pt",
+   "bytes": 48993507,
+   "sha256": "f33a805ce0dd0f3e3826f77b958de66ea5945574fa28574cffba279f43dfc6ea"
+  },
+  {
+   "file": "vapor_layer_unet_11.pt",
+   "bytes": 48993507,
+   "sha256": "58bd93dfb23a044151e5b6113caa979dfd06a2f5d179eed625ea8bf00f5993af"
+  },
+  {
+   "file": "vapor_layer_unet_12.pt",
+   "bytes": 48993507,
+   "sha256": "c4d1b447a39199085df9a19a08be10697e688e781031f247216728bf785f1061"
+  },
+  {
+   "file": "vapor_layer_unet_13.pt",
+   "bytes": 48993507,
+   "sha256": "51740b059f296adf513b689b4892ac5012a8212edec7e94d487a2b228eeb986f"
+  }
+ ]
+}

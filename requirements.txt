@@ -1,0 +1,7 @@
+# Tested with Python 3.12, numpy 2.5.4, scipy 1.18.1, pillow 13.0.0, torch 2.14.1
+numpy>=1.24
+scipy>=1.10
+pillow>=9.0
+# only for the vapor layer thickness
+torch>=2.1
+segmentation-models-pytorch==0.6.0

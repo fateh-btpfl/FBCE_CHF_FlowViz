@@ -1,0 +1,17 @@
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.DS_Store
+*.egg-info/
+.venv/
+# images and records do not belong in this repository
+*.tif
+*.tiff
+*.png
+*.bmp
+*.npy
+*.npz
+*.csv
+# the other twelve networks are attached to a release, not committed
+model/vapor_layer_unet_0[2-9].pt
+model/vapor_layer_unet_1[0-3].pt
