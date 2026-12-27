@@ -1,6 +1,6 @@
 {
  "name": "FBCE_FlowViz",
- "version": "1.0.0",
+ "version": "1.1.0",
  "scope": "Side-view images of nPFH flow boiling in the FBCE Flow Boiling Module, microgravity, channel 5.0 mm high, single-sided and double-sided heating. One facility, one fluid, one camera setup.",
  "image_scale": {
   "mm_per_px": 0.052155,
@@ -37,38 +37,58 @@
   "accuracy_held_out": {
    "frames": "40 frames of the main series and 4 of a later series, read by networks trained without their run: 29 frames by one network, 15 by the average of 13",
    "median_edge_error_px": "0.6 to 1.5 in every frame",
-   "p90_edge_error_px": "below 10 in every frame but one, 14.5",
-   "both_edge_limits_met": "39 of 40 main series, 4 of 4 later series (limits: median 2 px, 90th percentile 10 px)",
+   "p90_edge_error_px": "below 10 in every frame but two, both with single-sided heating, 10.1 and 15.7",
+   "both_edge_limits_met": "38 of 40 main series, 4 of 4 later series (limits: median 2 px, 90th percentile 10 px)",
    "all_three_limits_met_double_sided": "20 of 26 (third limit: at most 10% of the traced columns joined)",
-   "mean_thickness_difference_mm": "median 0.02 to 0.17 across the traced sets, each over its own columns; 0.01 to 0.08 on common columns",
+   "mean_thickness_difference_mm": "median 0.00 to 0.16 across the traced sets, each over its own columns; 0.00 to 0.11 on common columns",
    "start_of_joined_stretch": "within 1 mm of the trace in 5 of 9 frames, 1.6 to 16.5 mm in the other 4",
    "second_trace_against_first_px": "median 0.8 to 1.6",
-   "caution": "all frames traced by one person; 13 of the 17 evenly spaced double-sided frames had been used while the method was developed"
+   "caution": "all frames traced by one person; 13 of the 17 evenly spaced double-sided frames had been used while the method was developed; the frames with single-sided heating were scored again after the thickness was defined in every column"
   },
   "check_of_the_shipped_file": {
-   "note": "made for this release, not part of the paper",
+   "note": "made for the release, not part of the paper; repeated for version 1.1.0, in which the thickness with single-sided heating is defined in every column",
    "15_traced_frames_of_runs_unseen_by_all_13_networks": {
     "one_network": {
-     "median_edge_error_px": "0.6 to 1.2",
-     "largest_p90_px": 10.02,
-     "both_edge_limits_met": "14 of 15",
+     "median_edge_error_px": "0.6 to 1.3",
+     "p90_edge_error_px": "below 10 in every frame but two, both with single-sided heating, 11.9 and 16.7",
+     "both_edge_limits_met": "13 of 15",
      "all_three_limits_met_double_sided": "2 of 3",
-     "median_difference_in_mean_thickness_mm": 0.11,
-     "largest_mm": 0.4
+     "difference_in_mean_thickness_mm": {
+      "own_columns": {
+       "median": 0.04,
+       "largest": 0.53
+      },
+      "common_columns": {
+       "median": 0.03,
+       "largest": 0.22
+      }
+     }
     },
     "average_of_13": {
-     "median_edge_error_px": "0.6 to 1.2",
-     "largest_p90_px": 14.46,
-     "both_edge_limits_met": "14 of 15",
+     "median_edge_error_px": "0.6 to 1.35",
+     "p90_edge_error_px": "below 10 in every frame but two, both with single-sided heating, 10.1 and 15.7",
+     "both_edge_limits_met": "13 of 15",
      "all_three_limits_met_double_sided": "3 of 3",
-     "median_difference_in_mean_thickness_mm": 0.14,
-     "largest_mm": 0.39
-    }
+     "difference_in_mean_thickness_mm": {
+      "own_columns": {
+       "median": 0.02,
+       "largest": 0.59
+      },
+      "common_columns": {
+       "median": 0.02,
+       "largest": 0.22
+      }
+     }
+    },
+    "remark": "the largest difference on own columns is from a frame with 438 columns that have no traced edge; the mean of the network includes them and the mean of the trace cannot"
    },
-   "one_network_against_average_on_428_frames_without_trace": {
-    "median_difference_in_mean_thickness_mm": 0.02,
-    "p90_mm": 0.09,
-    "largest_mm": 0.41
+   "one_network_against_average_on_428_frames_of_runs_unseen_by_all_13_networks": {
+    "median_difference_in_mean_thickness_mm": 0.015,
+    "p90_mm": 0.07,
+    "largest_mm": {
+     "double_sided": 0.41,
+     "single_sided": 0.13
+    }
    },
    "16_bit_against_32_bit_storage": {
     "columns_changed_percent": 0.1,

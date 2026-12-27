@@ -58,9 +58,18 @@ r.joined_share            # share of the columns in which the two layers are joi
 
 A segmentation network (U-Net with a 34-layer residual encoder) assigns each pixel between the walls
 to liquid, vapor layer or joined region. The edge is the far side of the vapor attached to the wall.
-No thickness is defined where the layers of the two walls are joined, so the mean describes only the
-columns in which they are apart. The joined columns change from step to step. To compare steps of a
-run, use `mean_on_common_columns`, which averages over the columns that have a thickness in all of them.
+The thickness is the distance from the wall to this edge, and it is zero where no vapor is attached
+to the wall.
+
+With double-sided heating, no thickness is defined where the layers of the two walls are joined, so
+the mean describes only the columns in which they are apart. The joined columns change from step to
+step. To compare steps of a run, use `mean_on_common_columns`, which averages over the columns that
+have a thickness in all of them.
+
+With single-sided heating there is one vapor layer and nothing to join. Every illuminated column has a
+thickness, at most the distance between the two walls, and the mean is taken over all of them. This
+includes the columns in which the layer reaches the unheated wall. The joined share has no meaning
+here and is given as 0.
 
 ### Interfacial wave speed
 
@@ -131,10 +140,10 @@ The fit used REFPROP 10.0. Range of the fit: G from 200 to 3200 kg/m²s and Ja f
 | | |
 |---|---|
 | Median edge error, every frame | 0.6 to 1.5 px (0.03 to 0.08 mm) |
-| 90th percentile of the edge error | below 10 px in all frames but one (14.5 px) |
+| 90th percentile of the edge error | below 10 px in all frames but two, both with single-sided heating (10.1 px and 15.7 px) |
 | Double-sided frames with both edge errors within 2 and 10 px and at most 10% of the traced columns joined | 20 of 26 |
-| Difference in mean thickness, each over its own columns | median 0.02 to 0.17 mm, depending on the set of frames |
-| Difference in mean thickness, common columns | 0.01 to 0.08 mm |
+| Difference in mean thickness, each over its own columns | median 0.00 to 0.16 mm, depending on the set of frames |
+| Difference in mean thickness, common columns | 0.00 to 0.11 mm |
 | Second trace of the same frame against the first | median 0.8 to 1.6 px |
 
 The network edge is therefore as close to a trace as a second trace is. The extent of a joined
@@ -188,7 +197,9 @@ their error on new ones; the figures above are the ones to quote. More detail is
   edge is not clear, the upper wall line also comes from the channel height.
 - **Thickness is for subcooled inlet only.** The network was not trained or checked on saturated inlet.
 - **One person traced all frames** used for training and checking, and part of the frames had also
-  been used while the method was developed, so not every score is that of a blind test.
+  been used while the method was developed, so not every score is that of a blind test. The frames
+  with single-sided heating were first scored with the columns in which the layer comes near the
+  unheated wall left out, and scored again after the thickness was defined in every column.
 - **The closeness estimate needs the reference frame of the same run.** It is no better than dividing
   the measured heat flux by a q″<sub>last</sub> predicted from the operating conditions, and for
   saturated inlet it is much worse. Do not use it as a safety margin.
@@ -217,15 +228,17 @@ further networks, which leave out other runs and are not released.
 What the single file changes, checked for this release and not part of the paper:
 
 - On the 15 traced frames of runs that none of the 13 networks was trained on, the median edge error
-  is 0.6 to 1.2 px for the single file and for the average, and 14 of the 15 frames meet both limits
-  on the edge error (median 2 px, 90th percentile 10 px) with either. Of the three double-sided
-  frames among them, all three also stay below 10% joined columns with the average, and two with the
-  single file.
-- On 428 frames without a trace, the mean thickness from the single file differs from that of the
-  average by a median of 0.02 mm. The difference is below 0.09 mm in 90% of the readings and 0.41 mm
-  at most.
+  is 0.6 to 1.3 px for the single file and 0.6 to 1.35 px for the average, and 13 of the 15 frames
+  meet both limits on the edge error (median 2 px, 90th percentile 10 px) with either. The same two
+  frames fail with both, each with single-sided heating. Their 90th percentiles are 11.9 and 16.7 px
+  with the single file, and 10.1 and 15.7 px with the average. Of the three double-sided frames among
+  the 15, all three also stay below 10% joined columns with the average, and two with the single file.
+- On 428 frames of 29 runs that none of the 13 networks was trained on, the mean thickness from the
+  single file differs from that of the average by a median of 0.015 mm. The difference is below
+  0.07 mm in 90% of the readings. The largest is 0.41 mm with double-sided heating and 0.13 mm with
+  single-sided heating.
 - 16-bit storage changes the edge in 0.1% of the columns, in a few of them by tens of pixels, and the
-  mean thickness of a frame by less than 0.01 mm.
+  mean thickness of a frame by 0.006 mm at most, in 35 frames of five runs.
 
 ---
 
@@ -237,6 +250,15 @@ What the single file changes, checked for this release and not part of the paper
 **Not here:** the experimental images, the hand-traced edges, the sensor records, the results of
 individual runs and the training code. The FBCE database is experimental data of NASA and the Purdue
 University Boiling and Two-Phase Flow Laboratory, published through the facility papers.
+
+---
+
+## Versions
+
+- **1.1.0**: with single-sided heating, the thickness is defined in every illuminated column. Version
+  1.0.0 left out the columns in which the layer reaches the unheated wall. The accuracy figures of
+  the thickness follow the new definition.
+- **1.0.0**: first version.
 
 ---
 

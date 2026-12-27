@@ -10,6 +10,9 @@ column and heated wall.
     r.mean_mm["upper"]                             # mean thickness over the columns not joined, mm
     r.thickness_mm["upper"]                        # local thickness per column, NaN where joined
     r.joined_share                                 # fraction of the illuminated columns that are joined
+
+With one heated wall there is one vapor layer and nothing to join. Every illuminated column then
+has a thickness, the mean is taken over all of them, and joined_share is 0.
 """
 import os
 from dataclasses import dataclass
@@ -123,7 +126,8 @@ def edges_from_class_map(class_map, lines):
 
     The edge is the far side of the vapor attached to the wall and NaN where no vapor starts
     within 8 px of the wall line. A column is joined when the vapor of the two walls meets in
-    it or when it holds a pixel of the joined class.
+    it or when it holds a pixel of the joined class. The joined columns have a meaning only with
+    both walls heated; thickness_from_class_map does not use them with one heated wall.
     """
     u, l = lines.rows("upper"), lines.rows("lower")
     top, bottom = np.ceil(u).astype(int), np.floor(l).astype(int)
@@ -161,20 +165,33 @@ class Thickness:
     """Reading of one frame. Dictionaries are keyed by the heated walls, 'upper' and 'lower'."""
     edge_px: dict           #: edge row per column, NaN where no vapor is found at the wall
     thickness_mm: dict      #: local thickness per column, NaN where joined or not illuminated
-    mean_mm: dict           #: mean of the local thickness over the columns that are not joined
-    joined: np.ndarray      #: joined columns
+    mean_mm: dict           #: mean of the local thickness over the illuminated columns that are not joined
+    joined: np.ndarray      #: joined columns, none with one heated wall
     illuminated: np.ndarray #: columns inside the illuminated part of the frame
-    joined_share: float     #: joined columns / illuminated columns
+    joined_share: float     #: joined columns / illuminated columns, 0 with one heated wall
     lines: object           #: WallLines used
 
 
 def thickness_from_class_map(class_map, lines, heated="both", illuminated=None):
-    """Class map (rows, at least 1950 columns; 0 liquid, 1 vapor layer, 2 joined) -> Thickness."""
+    """Class map (rows, at least 1950 columns; 0 liquid, 1 vapor layer, 2 joined) -> Thickness.
+
+    The local thickness is the distance from the wall line to the edge of the vapor attached to
+    the wall, and 0 where no vapor is attached to it.
+    Both walls heated: joined columns have no thickness and are left out of the mean.
+    One heated wall: there is one vapor layer and nothing to join. Every illuminated column has a
+    thickness, at most the distance between the two wall lines, also where the layer reaches the
+    unheated wall or the column holds a pixel of the joined class. The mean is taken over all
+    illuminated columns. No column is reported as joined, so joined_share is 0.
+    """
     walls = heated_walls(heated)
     lit = np.ones(VIEW, bool) if illuminated is None else np.asarray(illuminated, bool)
     edge, joined = edges_from_class_map(class_map, lines)
+    limit = np.inf
+    if len(walls) == 1:                    # one vapor layer, nothing to join
+        joined = np.zeros(VIEW, bool)
+        limit = lines.rows("lower") - lines.rows("upper")
     t = local_thickness_px(edge, joined, lit, lines)
-    mm = {w: t[w] * MM_PER_PX for w in walls}
+    mm = {w: np.minimum(t[w], limit) * MM_PER_PX for w in walls}
     return Thickness(edge_px={w: edge[w] for w in walls}, thickness_mm=mm,
                      mean_mm={w: float(np.nanmean(v)) if np.isfinite(v).any() else float("nan")
                               for w, v in mm.items()},
@@ -215,9 +232,10 @@ class ThicknessModel:
 def mean_on_common_columns(readings, wall):
     """Mean thickness of several frames of one run on the columns that have a thickness in all of them.
 
-    The joined columns change from step to step, so the plain means of two steps average over
-    different places. Returns (means in mm, columns used). In the paper a run was used only if
-    at least 200 columns remained; with fewer a ValueError is raised.
+    With both walls heated the joined columns change from step to step, so the plain means of two
+    steps average over different places. With one heated wall no column is joined, and the common
+    columns are those illuminated in every frame. Returns (means in mm, columns used). In the
+    paper a run was used only if at least 200 columns remained; with fewer a ValueError is raised.
     """
     t = np.stack([r.thickness_mm[wall] for r in readings])
     use = np.isfinite(t).all(0)
