@@ -12,6 +12,3 @@ __pycache__/
 *.npy
 *.npz
 *.csv
-# the other twelve networks are attached to a release, not committed
-model/vapor_layer_unet_0[2-9].pt
-model/vapor_layer_unet_1[0-3].pt

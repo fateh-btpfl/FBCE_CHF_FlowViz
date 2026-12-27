@@ -1,9 +1,21 @@
 {
  "description": "Weights of the segmentation network, one file per network, stored in 16-bit floating point.",
  "in_this_repository": [
-  "vapor_layer_unet_01.pt"
+  "vapor_layer_unet_01.pt",
+  "vapor_layer_unet_02.pt",
+  "vapor_layer_unet_03.pt",
+  "vapor_layer_unet_04.pt",
+  "vapor_layer_unet_05.pt",
+  "vapor_layer_unet_06.pt",
+  "vapor_layer_unet_07.pt",
+  "vapor_layer_unet_08.pt",
+  "vapor_layer_unet_09.pt",
+  "vapor_layer_unet_10.pt",
+  "vapor_layer_unet_11.pt",
+  "vapor_layer_unet_12.pt",
+  "vapor_layer_unet_13.pt"
  ],
- "not_in_this_repository": "Files 02 to 13. They will be attached to a release of this repository as separate downloads. Put them in one folder together with file 01 and pass that folder as `weights` to average the 13 networks.",
+ "use": "File 01 alone is the default. Pass the folder `model` as `weights` to average the 13 networks, as in the paper.",
  "files": [
   {
    "file": "vapor_layer_unet_01.pt",

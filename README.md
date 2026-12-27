@@ -210,17 +210,21 @@ their error on new ones; the figures above are the ones to quote. More detail is
 
 ## Network weights
 
-`model/vapor_layer_unet_01.pt` (49 MB) is one of 13 networks trained in the same way, each with a
-different run left out, stored in 16-bit floating point. In the paper, a frame of a run without a
-trace is read by the average of the 13. The other 12 files (49 MB each) are not in this repository
-and will be attached to a release. To use them, put all 13 in one folder:
+`model/` holds 13 networks, `vapor_layer_unet_01.pt` to `vapor_layer_unet_13.pt` (49 MB each, 637 MB
+together). They were trained in the same way, each with a different run left out, and are stored in
+16-bit floating point. In the paper, a frame of a run without a trace is read by the average of the
+13: the class probabilities of the networks are averaged before the class of each pixel is taken.
+
+By default only the first file is used, which takes about one thirteenth of the time and gives nearly
+the same thickness
+(figures below). To read a frame as in the paper, pass the folder:
 
 ```python
-model = ThicknessModel("folder_with_13_files")
+model = ThicknessModel("model")
 ```
 
-or `--weights folder_with_13_files` on the command line. File names and checksums are in
-`model/weights_manifest.json`.
+or `--weights model` on the command line. Any list of files is averaged in the same way. File names
+and checksums are in `model/weights_manifest.json`.
 
 The 13 files do not repeat every score in the accuracy table: 13 of the 44 traced frames were read by
 further networks, which leave out other runs and are not released.
@@ -244,7 +248,7 @@ What the single file changes, checked for this release and not part of the paper
 
 ## What is here, and what is not
 
-**Here:** the measurement code (`fbce_flowviz/`), one network, the fitted coefficients, the model card
+**Here:** the measurement code (`fbce_flowviz/`), the 13 networks, the fitted coefficients, the model card
 (`model/`), a command line (`measure.py`), an example (`examples/`) and tests (`tests/`).
 
 **Not here:** the experimental images, the hand-traced edges, the sensor records, the results of
@@ -255,6 +259,8 @@ University Boiling and Two-Phase Flow Laboratory, published through the facility
 
 ## Versions
 
+- **1.2.0**: all 13 networks are in `model/` (version 1.1.0 held one). The code and the default, one
+  network, are unchanged.
 - **1.1.0**: with single-sided heating, the thickness is defined in every illuminated column. Version
   1.0.0 left out the columns in which the layer reaches the unheated wall. The accuracy figures of
   the thickness follow the new definition.

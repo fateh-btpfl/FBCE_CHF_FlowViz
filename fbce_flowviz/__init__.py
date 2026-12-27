@@ -10,4 +10,4 @@ __all__ = ["MM_PER_PX", "ThicknessModel", "WallLines", "closeness_from_condition
            "fit_wall_lines", "jakob_number", "last_steady_heat_flux", "load_frame", "load_sequence",
            "mean_on_common_columns", "measure_wave_speed", "power_law_wave_speed", "random_settings",
            "synthetic_sequence", "thickness_from_class_map"]
-__version__ = "1.1.0"
+__version__ = "1.2.0"

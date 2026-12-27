@@ -178,6 +178,18 @@ class NetworkTest(unittest.TestCase):
         with self.assertRaises(FileNotFoundError):
             weight_files("no_such_file.pt")
 
+    def test_weight_files_agree_with_the_manifest(self):
+        import json
+        from fbce_flowviz.thickness import MODEL_DIR
+        with open(os.path.join(MODEL_DIR, "weights_manifest.json"), encoding="utf-8") as f:
+            manifest = json.load(f)
+        listed = {e["file"]: e["bytes"] for e in manifest["files"]}
+        self.assertEqual(sorted(manifest["in_this_repository"]), sorted(listed))
+        present = [os.path.basename(p) for p in weight_files(MODEL_DIR)]
+        self.assertEqual(present, sorted(listed))        # the folder holds the 13 networks and nothing else
+        for name, size in listed.items():
+            self.assertEqual(os.path.getsize(os.path.join(MODEL_DIR, name)), size)
+
     @unittest.skipUnless(HAS_NETWORK, "weights or torch not installed")
     def test_runs_on_cpu_and_averages_several_files(self):
         # the network was trained on real images, so only the form of the output is checked here

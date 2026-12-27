@@ -1,6 +1,6 @@
 {
  "name": "FBCE_FlowViz",
- "version": "1.1.0",
+ "version": "1.2.0",
  "scope": "Side-view images of nPFH flow boiling in the FBCE Flow Boiling Module, microgravity, channel 5.0 mm high, single-sided and double-sided heating. One facility, one fluid, one camera setup.",
  "image_scale": {
   "mm_per_px": 0.052155,
